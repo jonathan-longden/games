@@ -34,6 +34,10 @@ for (const [family, pkg, faces] of FONTS) {
     css += `@font-face{font-family:"${family}";font-weight:${weight};font-style:${style};font-display:block;src:url(fonts/${file}) format("woff2")}\n`;
   }
 }
+/* The website lays a faint film grain over the whole screen with a blend mode,
+   which makes the GPU recomposite every frame. It is barely visible and it
+   brought down a software-rendered emulator, so the phone app goes without. */
+css += 'body::after{display:none!important}.chead{backdrop-filter:none!important;background:#0e1618!important}\n';
 writeFileSync(join(www, 'fonts.css'), css);
 writeFileSync(join(www, 'fonts/LICENCES.txt'), licences);
 
