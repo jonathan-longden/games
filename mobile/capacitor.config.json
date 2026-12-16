@@ -1,0 +1,8 @@
+{
+  "appId": "io.github.jonathanlongden.coldcasenight",
+  "appName": "Cold Case Night",
+  "webDir": "www",
+  "backgroundColor": "#06080b",
+  "android": { "allowMixedContent": false },
+  "plugins": { "SystemBars": { "style": "DARK" } }
+}

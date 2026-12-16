@@ -78,7 +78,7 @@ function vHome(){
   </section>
   <span class="cat">Open files</span>
   <div class="list">${cases}</div>
-  <p class="note">Every case, person and place here is invented. The files are written like real police paperwork but involve no real victims, and there is no graphic detail. Photographs and footage are reconstructions.</p>`;
+  <p class="note">Every case, person and place here is invented. The files are written like real police paperwork but involve no real victims, and there is no graphic detail. Photographs and footage are reconstructions. <a href="privacy.html" style="color:inherit">Privacy</a></p>`;
 }
 
 /* ---------- install ---------- */
@@ -87,7 +87,7 @@ window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();DEFER=e;if(
 window.addEventListener("appinstalled",()=>{DEFER=null;if(S.screen==="home")render()});
 function installCard(){
   const standalone=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone;
-  if(standalone||!("serviceWorker" in navigator))return"";
+  if(window.Capacitor?.isNativePlatform?.()||standalone||!("serviceWorker" in navigator))return"";
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
   if(DEFER)return `<section class="install"><span><b>Install the game</b><br>Adds Cold Case Night to your home screen and lets it work offline.</span><button class="btn small" data-act="install">Install</button></section>`;
   if(ios)return `<section class="install"><span><b>Install on iPhone</b><br>In Safari, tap the Share button, then <b>Add to Home Screen</b>.</span></section>`;

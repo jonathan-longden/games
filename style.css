@@ -335,3 +335,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:60;opa
 #app{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
 .hero.cine{padding-top:calc(150px + env(safe-area-inset-top,0px))}
 .chead{padding-top:calc(8px + env(safe-area-inset-top,0px))}
+
+/* The verdict stamp lands oversized; without this it widens the page on a phone and taps miss their buttons. */
+#app{overflow-x:clip}
+.heroTop .link{white-space:nowrap}
