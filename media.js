@@ -79,7 +79,7 @@ const EXTRA={
 const xtra=l=>(EXTRA[S.caseId]||{})[l.id]||{};
 function mediaPills(l){const x=xtra(l);return (x.clip?'<span class="pill">Footage</span>':"")+(x.rc?'<span class="pill">Receipt</span>':"")+(x.news?'<span class="pill">Cuttings</span>':"")+(x.photo?'<span class="pill">Photo</span>':"")}
 function media(l){const x=xtra(l);let h="";
-  if(x.clip)h+=`<figure class="cctv"><canvas data-clip="${x.clip}" width="640" height="480" role="img" aria-label="${esc(x.cap)}"></canvas>${CLIPS[x.clip].dur?'<button class="btn small" type="button">Play footage</button>':""}<figcaption>${x.cap}</figcaption></figure>`;
+  if(x.clip)h+=`<figure class="cctv"><canvas data-clip="${x.clip}" width="640" height="${CLIPS[x.clip].film?360:480}" role="img" aria-label="${esc(x.cap)}"></canvas>${CLIPS[x.clip].dur?'<button class="btn small" type="button">Play footage</button>':""}<figcaption>${x.cap}</figcaption></figure>`;
   if(x.rc)h+=x.rc.map(r=>`<div class="receipt ${r.kind||""}"><b>${r.head}</b>${r.lines.map(n=>Array.isArray(n)?`<span class="rl"><span>${n[0]}</span><span>${n[1]}</span></span>`:`<span>${n}</span>`).join("")}</div>`).join("");
   if(x.photo)h+=`<figure class="print"><img src="img/${x.photo.src}" alt="${esc(x.photo.cap)}"><span>${x.photo.cap}</span></figure>`;
   if(x.news)h+=x.news.map(n=>`<div class="clip"><span class="cp">${n.paper}</span><span class="cd">${n.date}</span><b>${n.head}</b>${n.by?`<i>By ${n.by}</i>`:""}<p>${n.body}</p></div>`).join("");
@@ -139,7 +139,7 @@ const CLIPS={
    c.setLineDash([5,4]);c.strokeStyle="#fff";c.beginPath();c.moveTo(96,87);c.lineTo(232,87);c.stroke();c.setLineDash([]);
    c.font="bold 10px 'Courier New',monospace";c.fillStyle="#fff";c.fillText("REEVE 188cm",238,84);c.fillStyle="#f0d64a";c.fillText("FIGURE 173cm",234,108);
    c.beginPath();c.moveTo(170,80);c.lineTo(170,164);c.stroke();c.fillText("200",148,84);c.fillText("60",154,168)}},
- garage:{dur:9,poster:6.5,mono:1,draw(c,t){
+ garage:{dur:8,poster:2.5,mono:1,film:"garage",osd(c,t){osd(c,"FORECOURT","15-10-94  "+clock(12*60+4,t))},draw(c,t){
    box(c,0,0,W,H,"#161817");box(c,20,34,230,16,"#5c5f5d");for(let i=0;i<4;i++)box(c,44+i*56,50,22,3,"#d5d8d2");
    box(c,0,196,W,44,"#252726");for(let i=0;i<6;i++)box(c,30+i*50,204+(i%2)*8,26,2,"#3c3f3d");
    box(c,74,150,18,46,"#7c7f7c");box(c,78,156,10,10,"#c9ccc6");box(c,154,150,18,46,"#7c7f7c");box(c,158,156,10,10,"#c9ccc6");
@@ -172,7 +172,7 @@ const CLIPS={
    osd(c,"PLAY \u25B6","20.11.1987  19:"+(t<6?"14":"15"),"#ffb347",1);
  }}
 };
-function post(c,clip,t){
+function post(c,clip,t,H=240){
   if(clip.cam){c.fillStyle="rgba(255,170,90,.10)";c.fillRect(0,0,W,H)}
   else{c.globalCompositeOperation="saturation";c.fillStyle=clip.mono?"#808080":"rgba(128,128,128,.62)";c.fillRect(0,0,W,H);c.globalCompositeOperation="source-over";
     if(clip.mono){c.fillStyle="rgba(70,100,85,.10)";c.fillRect(0,0,W,H)}
@@ -187,18 +187,35 @@ function initMedia(){
     const clip=CLIPS[cv.dataset.clip],c=cv.getContext("2d"),btn=cv.parentNode.querySelector("button");
     const off=document.createElement("canvas");off.width=128;off.height=96;const oc=off.getContext("2d");
     let t=clip.poster||0,playing=false,started=false,last=0;
+    /* Filmed clips: the drawn scene stays as the fallback until the film has loaded. */
+    const FH=cv.height/2;let film=null,still=null;
+    if(clip.film){
+      still=new Image();still.onload=()=>{if(cv.isConnected&&!started)draw()};still.src="vid/"+clip.film+".jpg";
+      film=document.createElement("video");film.muted=true;film.playsInline=true;film.preload="auto";film.src="vid/"+clip.film+".mp4";
+    }
+    function frame(){return started&&film&&film.readyState>=2?film:still&&still.complete&&still.naturalWidth?still:null}
     function draw(){const td=Math.floor(t*8)/8;OSDQ=null;
+      const f=clip.film&&frame();
+      if(f){
+        c.setTransform(2,0,0,2,0,0);c.imageSmoothingEnabled=true;
+        /* tape wobble and the odd slipped line */
+        c.drawImage(f,0,(Math.random()-.5)*.5,W,FH);
+        if(Math.random()<.10){const y=Math.random()*FH*.9,h=2+Math.random()*5;c.drawImage(cv,0,y*2,W*2,h*2,(Math.random()-.5)*7,y,W,h)}
+        post(c,clip,t,FH);clip.osd(c,td);
+      }else{
       oc.setTransform(.4,0,0,.4,0,0);oc.clearRect(0,0,W,H);oc.save();clip.draw(oc,td);oc.restore();
       c.setTransform(2,0,0,2,0,0);c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";c.drawImage(off,0,0,W,H);
-      post(c,clip,t);if(clip.over)clip.over(c);
+      post(c,clip,t,FH);if(clip.over)clip.over(c);
+      if(clip.osd)clip.osd(c,td);}
       if(OSDQ){c.font="bold 12px 'Courier New',monospace";c.fillStyle=OSDQ.col||"#f0f0f0";c.shadowColor="#000";c.shadowBlur=3;c.fillText(OSDQ.label,10,18);
-        const w=c.measureText(OSDQ.time).width;c.fillText(OSDQ.time,OSDQ.right?W-w-10:10,H-10);c.shadowBlur=0}}
-    function loop(now){if(!cv.isConnected)return;const dt=Math.min(.1,(now-last)/1000);last=now;
-      if(playing){t+=dt;if(t>=clip.dur){t=clip.dur-.01;playing=false;started=false;btn.textContent="Replay footage"}}
+        const w=c.measureText(OSDQ.time).width;c.fillText(OSDQ.time,OSDQ.right?W-w-10:10,FH-10);c.shadowBlur=0}}
+    function loop(now){if(!cv.isConnected){if(film)film.pause();return}const dt=Math.min(.1,(now-last)/1000);last=now;
+      if(playing){t=film&&film.readyState>=2&&!film.error?(film.ended?clip.dur:film.currentTime):t+dt;if(t>=clip.dur){t=clip.dur-.01;playing=false;started=false;if(film)film.pause();btn.textContent="Replay footage"}}
       draw();if(playing)requestAnimationFrame(loop)}
     if(btn)btn.onclick=()=>{
-      if(playing){playing=false;btn.textContent="Resume footage";return}
-      if(!started){t=0;started=true}
+      if(playing){playing=false;if(film)film.pause();btn.textContent="Resume footage";return}
+      if(!started){t=0;started=true;if(film&&film.readyState)film.currentTime=0}
+      if(film)film.play().catch(()=>{});
       playing=true;btn.textContent="Pause footage";last=performance.now();requestAnimationFrame(loop)};
     draw();
   });

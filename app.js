@@ -105,7 +105,7 @@ function vBrief(){
     <h3>How the inquiry runs</h3>
     <ul class="plain">
       <li><b>Leads.</b> The file holds ${c.leads.length} and you can read them all. Take turns: the detective named at the top picks the next one and reads it aloud.</li>
-      <li><b>Board.</b> Everything you open is pinned to the cork board. Tap two items to run string between them. If they really connect, the board confirms it. A wrong string costs one of six spare threads.</li>
+      <li><b>Board.</b> Everything you open is pinned to the cork board. Pull string from one pin to another, or tap the two items in turn. If they really connect, the board confirms it. A wrong string snaps and costs one of six spare threads.</li>
       <li><b>Map.</b> Pin and string the route. You get three checks.</li>
       <li><b>Accuse.</b> Each detective names a suspect in secret, then the team answers two questions together.</li>
     </ul>
@@ -177,8 +177,8 @@ function tBoard(){
     return `<div class="card pol ${it.kind} ${m}${sel}" data-id="${it.id}" data-w="${it.w}" data-h="${it.h}" style="${st}"><i class="pin ${it.kind==="victim"?"blk":""}"></i>${portrait(it.k)}<span class="hw" style="font-size:${it.name.length>15?13:17}px">${it.name}</span>${it.kind==="victim"?'<span class="tagv">Victim</span>':""}${m==="cleared"?'<span class="ro">Ruled out</span>':""}${m==="prime"?'<span class="pr">Prime</span>':""}</div>`}).join("");
   const selIt=items.find(i=>i.id===p.sel);
   const spools=Array.from({length:6},(_,i)=>`<i class="${i<p.threads?"":"gone"}"></i>`).join("");
-  const bar=selIt?`<div class="selbar"><span><b>${selIt.name}</b> selected. Tap a second item to run a string to it.</span><span class="rowbtns">${selIt.kind==="ev"?`<button class="btn small dark" data-act="read" data-id="${selIt.id}" data-from="board">Read file</button>`:""}<button class="btn small line" data-act="desel">Cancel</button></span></div>`
-    :`<p class="note">Drag to rearrange. Tap one item, then another, to run string between two things that connect: a statement and the record that breaks it, a suspect and the evidence that clears them.</p>`;
+  const bar=selIt?`<div class="selbar"><span><b>${selIt.name}</b> has string on its pin. Now tap what it connects to.</span><span class="rowbtns">${selIt.kind==="ev"?`<button class="btn small dark" data-act="read" data-id="${selIt.id}" data-from="board">Read file</button>`:""}<button class="btn small line" data-act="desel">Cancel</button></span></div>`
+    :`<p class="note"><b>Pull string from one red pin to another</b>, or tap one item and then the other. Look for two things that connect: a statement and the record that breaks it, a suspect and the evidence that clears them. Wrong string snaps. Drag a card to move it.</p>`;
   const found=p.links.map(l=>`<li>${c.links[l.i].t}</li>`).join("");
   const missing=c.links.length-p.links.length;
   return `<div class="boardbar"><span>Connections <b>${p.links.length}/${c.links.length}</b></span><span class="spools" aria-label="${p.threads} spare threads">${spools}</span><button class="link" data-act="zoom">View: ${ZNAME[p.zoom]}</button></div>
@@ -186,18 +186,38 @@ function tBoard(){
     <svg class="strings" id="strings" viewBox="0 0 ${BW} ${BH}" width="${BW}" height="${BH}"></svg>${cards}
     ${p.opened.length?"":'<div class="emptyhint">Open a lead and it will be pinned here.</div>'}
   </div></div></div></div>
-  ${bar}
+  ${p.threads<=0&&missing?`<div class="selbar"><span><b>No spare thread left.</b> You cannot run more string until you get some.</span><span class="rowbtns"><button class="btn small" data-act="thread">3 more threads (costs 2 points)</button></span></div>`:bar}
   <div class="found"><span class="lab">Connections on the board</span><ul class="plain">${found}${missing?`<li class="dim">${missing} still to find</li>`:""}</ul></div>`;
 }
 function pinPt(id){const p=P(),q=p.pos[id];const w=id.includes(":")?110:150;return [q[0]+w/2,q[1]+5]}
-function drawStrings(){
+/* One length of string. The label hangs under the lowest point so it never covers the string itself. */
+function stringPath([x1,y1],[x2,y2],sag){
+  const mx=(x1+x2)/2,my=(y1+y2)/2+(sag??clamp(Math.hypot(x2-x1,y2-y1)*.22,34,80));
+  return {d:`M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}`,lx:mx,ly:(y1+y2)/4+my/2};
+}
+function drawStrings(live){
   const svg=$("#strings");if(!svg)return;const c=C(),p=P();
-  svg.innerHTML=p.links.map(l=>{
+  const knot=([x,y])=>`<circle cx="${x}" cy="${y}" r="5" class="kn"/>`;
+  let h=p.links.map(l=>{
     if(!p.pos[l.a]||!p.pos[l.b])return"";
-    const [x1,y1]=pinPt(l.a),[x2,y2]=pinPt(l.b),mx=(x1+x2)/2,my=(y1+y2)/2+Math.min(40,Math.hypot(x2-x1,y2-y1)*.12);
-    const t=c.links[l.i].t,tw=Math.min(260,t.length*6.3+16),lx=mx,ly=(y1+y2)/4+my/2;
-    return `<path d="M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}" class="sh"/><path d="M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}" class="st"/>
-      <g transform="translate(${lx} ${ly}) rotate(${(hash(t)%7)-3})"><rect x="${-tw/2}" y="-11" width="${tw}" height="22" rx="2" class="tg"/><text y="5" text-anchor="middle" class="tt" textLength="${tw-14}" lengthAdjust="spacingAndGlyphs">${esc(t)}</text></g>`}).join("");
+    const A=pinPt(l.a),B=pinPt(l.b),q=stringPath(A,B);
+    const t=c.links[l.i].t,tw=Math.min(260,t.length*6.3+16),fresh=FRESH===l.i?" fresh":"";
+    return `<path d="${q.d}" class="sh"/><path d="${q.d}" class="st${fresh}" pathLength="1"/>${knot(A)}${knot(B)}
+      <g class="lbl${fresh}" transform="translate(${clamp(q.lx,tw/2+4,BW-tw/2-4)} ${q.ly+17}) rotate(${(hash(t)%5)-2})"><rect x="${-tw/2}" y="-11" width="${tw}" height="22" rx="2" class="tg"/><text y="5" text-anchor="middle" class="tt" textLength="${tw-14}" lengthAdjust="spacingAndGlyphs">${esc(t)}</text></g>`}).join("");
+  if(live){const q=stringPath(live[0],live[1]);h+=`<path d="${q.d}" class="sh"/><path d="${q.d}" class="st live"/>${knot(live[0])}${knot(live[1])}`}
+  else if(p.sel&&p.pos[p.sel]){const A=pinPt(p.sel),q=stringPath(A,[A[0]+34,A[1]+62],30);h+=`<path d="${q.d}" class="sh"/><path d="${q.d}" class="st loose"/>${knot(A)}`}
+  if(SNAP&&p.pos[SNAP[0]]&&p.pos[SNAP[1]]){
+    const A=pinPt(SNAP[0]),B=pinPt(SNAP[1]),m=[(A[0]+B[0])/2,(A[1]+B[1])/2];
+    h+=`<g class="snap"><path d="M${A} L${B}" class="st taut"/><path d="M${A} Q${A[0]+(m[0]-A[0])*.5} ${A[1]+70} ${A[0]+(m[0]-A[0])*.35} ${A[1]+95}" class="st half"/><path d="M${B} Q${B[0]+(m[0]-B[0])*.5} ${B[1]+70} ${B[0]+(m[0]-B[0])*.35} ${B[1]+95}" class="st half"/>${knot(A)}${knot(B)}</g>`}
+  svg.innerHTML=h;
+}
+/* FRESH: the link just made, drawn in once. SNAP: the last wrong pair, shown going tight and breaking. */
+let FRESH=null,SNAP=null,fxT=null;
+function boardFx(fresh,snap){FRESH=fresh;SNAP=snap;clearTimeout(fxT);fxT=setTimeout(()=>{FRESH=SNAP=null;drawStrings()},1500)}
+/* Bring both ends into view, or their midpoint if they are too far apart. */
+function showPair(a,b){
+  const sc=$("#bscroll");if(!sc)return;const A=pinPt(a),B=pinPt(b),left=(A[0]+B[0])/2*SC-sc.clientWidth/2,top=(A[1]+B[1])/2*SC+20-sc.clientHeight/2;
+  sc.scrollTo({left,top,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
 }
 let SC=1;
 function initBoard(){
@@ -207,32 +227,49 @@ function initBoard(){
   drawStrings();
   if(p.shake){p.shake.forEach(id=>{const el=b.querySelector(`[data-id="${id}"]`);if(el)el.classList.add("shake")});p.shake=null}
   b.querySelectorAll(".card").forEach(el=>{
-    const id=el.dataset.id;let sx=0,sy=0,ox=0,oy=0,drag=false,pid=null;
-    el.addEventListener("pointerdown",e=>{pid=e.pointerId;try{el.setPointerCapture(pid)}catch(_){}sx=e.clientX;sy=e.clientY;ox=p.pos[id][0];oy=p.pos[id][1];drag=false});
+    const id=el.dataset.id;let sx=0,sy=0,ox=0,oy=0,drag=false,pid=null,str=false;
+    const at=e=>{const r=b.getBoundingClientRect();return [(e.clientX-r.left)/SC,(e.clientY-r.top)/SC]};
+    const over=e=>{ /* the card under the finger, or the nearest pin if the finger is just off it */
+      const t=document.elementFromPoint(e.clientX,e.clientY)?.closest?.("#board .card");
+      if(t&&t!==el)return t.dataset.id;
+      const [x,y]=at(e);let best=null,bd=70;
+      b.querySelectorAll(".card").forEach(o=>{if(o===el)return;const q=pinPt(o.dataset.id),d=Math.hypot(q[0]-x,q[1]-y);if(d<bd){bd=d;best=o.dataset.id}});
+      return best};
+    const aim=t=>b.querySelectorAll(".card").forEach(o=>o.classList.toggle("aim",o.dataset.id===t));
+    el.addEventListener("pointerdown",e=>{pid=e.pointerId;try{el.setPointerCapture(pid)}catch(_){}sx=e.clientX;sy=e.clientY;ox=p.pos[id][0];oy=p.pos[id][1];drag=false;str=!!e.target.closest(".pin")});
     el.addEventListener("pointermove",e=>{
       if(pid!==e.pointerId)return;const dx=e.clientX-sx,dy=e.clientY-sy;
-      if(!drag&&Math.hypot(dx,dy)<8)return;drag=true;el.classList.add("drag");
+      if(!drag&&Math.hypot(dx,dy)<8)return;drag=true;
+      if(str){
+        const r=sc.getBoundingClientRect(),near=36;
+        if(e.clientX>r.right-near)sc.scrollLeft+=10;else if(e.clientX<r.left+near)sc.scrollLeft-=10;
+        if(e.clientY>r.bottom-near)sc.scrollTop+=10;else if(e.clientY<r.top+near)sc.scrollTop-=10;
+        drawStrings([pinPt(id),at(e)]);aim(over(e));return}
+      el.classList.add("drag");
       const x=clamp(ox+dx/SC,0,BW-(+el.dataset.w)),y=clamp(oy+dy/SC,0,BH-(+el.dataset.h));
       p.pos[id]=[Math.round(x),Math.round(y)];el.style.left=x+"px";el.style.top=y+"px";drawStrings()});
-    el.addEventListener("pointerup",e=>{if(pid!==e.pointerId)return;pid=null;el.classList.remove("drag");if(drag){sfx("pin");save()}else tapCard(id)});
-    el.addEventListener("pointercancel",()=>{pid=null;el.classList.remove("drag")});
+    el.addEventListener("pointerup",e=>{if(pid!==e.pointerId)return;pid=null;el.classList.remove("drag");
+      if(drag&&str){const t=over(e);p.sel=null;aim(null);if(t)linkUp(id,t);else{drawStrings();render()}}
+      else if(drag){sfx("pin");save()}else tapCard(id)});
+    el.addEventListener("pointercancel",()=>{pid=null;el.classList.remove("drag");aim(null);drawStrings()});
   });
 }
 function tapCard(id){
   const p=P();
   if(!p.sel){p.sel=id;sfx("tap");render();return}
   if(p.sel===id){p.sel=null;render();return}
-  const a=p.sel;p.sel=null;tryLink(a,id);render();
+  const a=p.sel;p.sel=null;linkUp(a,id);
 }
+function linkUp(a,b){const r=tryLink(a,b);if(r)boardFx(r.i??null,r.snap||null);render();if(r)showPair(a,b)}
 function tryLink(a,b){
   const c=C(),p=P();
   if(a.startsWith("v:")||b.startsWith("v:")){toast("Everything connects to the victim. Try two pieces of evidence, or a suspect and what clears or catches them.");return}
   if(p.links.some(l=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a))){toast("Those two are already strung together.");return}
-  if(p.threads<=0){toast("You are out of spare thread. No more strings can be run.","bad");return}
+  if(p.threads<=0){toast("No spare thread left. Get more under the board.","bad");return}
   const i=c.links.findIndex(L=>(L.a.includes(a)&&L.b.includes(b))||(L.a.includes(b)&&L.b.includes(a)));
   if(i>=0&&p.links.some(l=>l.i===i)){toast("You already have that connection on the board.");return}
-  if(i>=0){p.links.push({a,b,i});const L=c.links[i];if(L.clears)p.marks[L.clears]="cleared";sfx("link");toast("Connection confirmed. "+L.t+(L.clears?" One suspect ruled out.":""),"ok")}
-  else{p.threads--;p.shake=[a,b];sfx("bad");toast("No link there. "+p.threads+" spare thread"+(p.threads===1?"":"s")+" left.","bad")}
+  if(i>=0){p.links.push({a,b,i});const L=c.links[i];if(L.clears)p.marks[L.clears]="cleared";sfx("link");toast("Connection confirmed. "+L.t.replace(/([^.?!'])$/,"$1.")+(L.clears?" One suspect ruled out.":""),"ok");return {i}}
+  p.threads--;p.shake=[a,b];sfx("bad");toast("It snapped. Those two do not connect. "+p.threads+" spare thread"+(p.threads===1?"":"s")+" left.","bad");return {snap:[a,b]}
 }
 
 /* ============================== MAP ============================== */
@@ -359,8 +396,8 @@ function finish(){
   const right=v.picks.filter(x=>x===c.killer).length;
   const mOK=!!c.motives.find(o=>o.id===v.motive&&o.ok),hOK=!!c.hows.find(o=>o.id===v.how&&o.ok);
   if(c.map.anchor&&p.anchor&&!p.anchorDone)lockAnchor();
-  const who=Math.round(46*right/n),links=Math.round(20*p.links.length/c.links.length),mp=p.routePts+p.anchorPts,saved=0;
-  const score=Math.min(100,who+(mOK?12:0)+(hOK?12:0)+links+mp+saved);
+  const who=Math.round(46*right/n),links=Math.round(20*p.links.length/c.links.length),mp=p.routePts+p.anchorPts,saved=-2*(p.bought||0);
+  const score=clamp(who+(mOK?12:0)+(hOK?12:0)+links+mp+saved,0,100);
   const solved=right*2>=n&&(mOK||hOK);
   const comms=[];if(solved)comms.push("solved");if(p.links.length===c.links.length)comms.push("links");if(p.routeOK&&p.routeTries===0)comms.push("route");if(right===n&&n>1)comms.push("all");
   p.result={picks:v.picks.slice(),mOK,hOK,who,links,mp,saved,score,solved,comms};
@@ -385,7 +422,7 @@ function vReveal(){
     <tr><td>First team question ${r.mOK?"✓":"✗"}</td><td>${r.mOK?12:0} / 12</td></tr>
     <tr><td>Second team question ${r.hOK?"✓":"✗"}</td><td>${r.hOK?12:0} / 12</td></tr>
     <tr><td>Connections on the board (${p.links.length} of ${c.links.length})</td><td>${r.links} / 20</td></tr>
-    <tr><td>Map work</td><td>${r.mp} / 10</td></tr></table></div>
+    <tr><td>Map work</td><td>${r.mp} / 10</td></tr>${r.saved?`<tr><td>Extra thread</td><td>${r.saved}</td></tr>`:""}</table></div>
   </article>
   <article class="sheet"><div class="hd">${portrait(c.killer)}<div><span class="meta">What really happened</span><h2>${k.name}</h2></div></div><hr>
     <div class="docbody">${c.solution.map(x=>`<p>${x}</p>`).join("")}</div></article>
@@ -430,6 +467,7 @@ document.addEventListener("click",e=>{
   else if(a==="read"){sfx("paper");go("doc",{doc:id,docFrom:b.dataset.from||"leads"})}
   else if(a==="mark"){const p=P();p.marks[id]=p.marks[id]===b.dataset.m?"":b.dataset.m;render()}
   else if(a==="desel"){P().sel=null;render()}
+  else if(a==="thread"){const p=P();p.threads+=3;p.bought=(p.bought||0)+1;sfx("pin");render()}
   else if(a==="zoom"){const p=P();p.zoom=(p.zoom+1)%3;render()}
   else if(a==="rundo"){const p=P();p.route.pop();p.routeMsg="";render()}
   else if(a==="rclear"){const p=P();p.route=[];p.routeMsg="";render()}

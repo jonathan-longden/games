@@ -170,18 +170,31 @@ textarea{width:100%;min-height:260px;background:#f4f0c9;color:var(--pen);border:
 .board{position:relative;width:1000px;height:720px;transform-origin:0 0;background-color:#b58a5a;
   background-image:radial-gradient(ellipse at 50% 40%,transparent 40%,#0000003d 100%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='3' seed='5'/%3E%3CfeColorMatrix values='0 0 0 0 .28 0 0 0 0 .17 0 0 0 0 .06 0 0 0 1.5 -.55'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='m' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='turbulence' baseFrequency='.35' numOctaves='2' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .82 0 0 0 0 .6 0 0 0 .9 -.5'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23m)'/%3E%3C/svg%3E")}
 .strings{position:absolute;left:0;top:0;pointer-events:none;z-index:3;overflow:visible}
-.strings .st{fill:none;stroke:#b3261e;stroke-width:3;stroke-linecap:round}
+.strings .st{fill:none;stroke:#d0241a;stroke-width:4.5;stroke-linecap:round}
+.strings .kn{fill:none;stroke:#d0241a;stroke-width:3.5}
+.strings .st.fresh{stroke-dasharray:1;animation:strung .55s ease-out}
+.strings .lbl.fresh{animation:fadein .4s .45s backwards}
+.strings .st.loose{animation:fadein .15s}
+.strings .taut{animation:taut .45s forwards}
+.strings .half{animation:half 1.05s .4s both}
+@keyframes strung{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes fadein{from{opacity:0}}
+@keyframes taut{0%{opacity:1}85%{opacity:1;stroke-width:2.5}100%{opacity:0}}
+@keyframes half{0%{opacity:0}10%,60%{opacity:1}100%{opacity:0}}
 .strings .sh{fill:none;stroke:#000;stroke-width:4;opacity:.3;transform:translate(3px,5px)}
 .strings .tg{fill:#fbf6d2;stroke:#0000003a;stroke-width:1}
 .strings .tt{font-family:var(--hand);font-size:15px;font-weight:600;fill:#1f3f7d}
 .card{position:absolute;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;transform:rotate(var(--r));z-index:2;box-shadow:2px 6px 10px #0008}
 .card.drag{z-index:6;box-shadow:8px 18px 26px #0009;cursor:grabbing;transform:rotate(var(--r)) scale(1.05)}
-.card.sel{outline:4px solid var(--marker);outline-offset:3px;z-index:4}
-.card.shake{animation:shake .42s}
+.card.sel{outline:4px solid var(--marker);outline-offset:3px}
+.card.shake{animation:shake .42s .35s}
+.card.aim{outline:4px dashed #d0241a;outline-offset:4px}
 @keyframes shake{20%{translate:-6px 0}40%{translate:6px 0}60%{translate:-4px 0}80%{translate:4px 0}}
 .pin{position:absolute;top:-7px;left:50%;width:15px;height:15px;margin-left:-7px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a7a,#c8281c 52%,#6e120c);box-shadow:2px 3px 3px #0009;z-index:1}
+.card .pin::after{content:"";position:absolute;left:-28px;right:-28px;top:-22px;bottom:-26px}
 .pin.blk{background:radial-gradient(circle at 35% 30%,#9aa,#22282c 55%,#000)}
 .pol{width:110px;height:152px;background:#f7f5ee;padding:7px 7px 0;display:flex;flex-direction:column;align-items:center;color:var(--ink)}
+.pol.victim{gap:0;background:#f7f5ee;border:0;border-radius:0}
 .pol .ph{width:96px;border:0;transform:none;box-shadow:none}
 .pol .hw{font-family:var(--hand);font-weight:600;color:var(--pen);line-height:1.15;white-space:nowrap;margin-top:1px}
 .pol .tagv{position:absolute;top:-5px;right:-9px;background:#1b1d1c;color:#fff;font:600 9px var(--ui);letter-spacing:.08em;padding:2px 6px;text-transform:uppercase;transform:rotate(7deg)}
@@ -285,7 +298,7 @@ textarea{width:100%;min-height:260px;background:#f4f0c9;color:var(--pen);border:
 #toast.show{opacity:1;transform:none}
 #toast.ok{border-left-color:var(--ok)}
 #toast.bad{border-left-color:var(--stamp)}
-@media (prefers-reduced-motion:reduce){.thump,.card.shake{animation:none}#toast{transition:none}}
+@media (prefers-reduced-motion:reduce){.thump,.card.shake,.strings .fresh{animation:none}#toast{transition:none}}
 @media (max-width:420px){h1{font-size:2rem}.faces .ph{width:56px}.ftitle{font-size:1.15rem}}
 
 /* generated file photographs */
