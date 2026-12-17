@@ -63,12 +63,12 @@ const EXTRA={
   casino:{clip:"casino",cap:"Door camera, Regal Casino, 14 Oct 1994, 22:05. Member 4471 signs the door book."}
  },
  bowls:{
-  hobbs:{clip:"camcorder",cap:"Camcorder tape filmed by the club secretary at the reception, found in 2019. Guests fetch their own sherry. One man in a dark suit carries a glass to a woman seated at Table 2."},
+  hobbs:{clip:"camcorder",cap:"Camcorder tape filmed by the club secretary at the reception, found in 2019. Guests fetch their own sherry. A man in a dark suit carries a glass to a woman seated at Table 2."},
   paula_int:{rc:[{kind:"ticket",head:"BRITISH RAIL",lines:[["STD SINGLE","ADULT"],["LEEDS","→ STANTON ROAD"],["20 NOV 87","dep 17:10"],["PRICE","£6.40"]]}]},
   accounts:{rc:[{head:"MIDSHIRE BANK  PAYING-IN SLIP",lines:["16 NOV 1987","A/C  LITTLE STANTON BOWLS CLUB","--------------------",["CASH  £20 NOTES","1,840.00"],["TOTAL","£1,840.00"],"PAID IN BY  R KEMP"]}]}
  },
  platform:{
-  cctv:{clip:"platform",cap:"Wexborough station, 6 Mar 2003. Ticket hall 21:47, Platform 2 at 21:50, boarding at 21:58. The face is never shown."},
+  cctv:{clip:"platform",cap:"Wexborough station, 6 Mar 2003. Platform 2 at 21:50, then boarding at 21:58. The face is never shown."},
   height:{clip:"height",cap:"Still from Platform 2 at 21:50 with the 2023 measurement. Solid line: the figure. Dashed line: Daniel Reeve's height."},
   receipt:{rc:[{head:"GOLDEN BOWL",lines:["2 TANNER'S ROW  WEXBOROUGH","06/03/03    17:22","--------------------",["1 x CHK CHOW MEIN","4.20"],["TOTAL","£4.20"],"DEBIT CARD  ************4410","MR D REEVE","--------------------","THANK YOU"]}]},
   bank:{rc:[{head:"CASH WITHDRAWAL",lines:["ATM 0417  TANNER'S ROW","06/03/03    23:20","CARD ************4410",["AMOUNT","£200.00"],"PIN VERIFIED"]}]},
@@ -79,7 +79,7 @@ const EXTRA={
 const xtra=l=>(EXTRA[S.caseId]||{})[l.id]||{};
 function mediaPills(l){const x=xtra(l);return (x.clip?'<span class="pill">Footage</span>':"")+(x.rc?'<span class="pill">Receipt</span>':"")+(x.news?'<span class="pill">Cuttings</span>':"")+(x.photo?'<span class="pill">Photo</span>':"")}
 function media(l){const x=xtra(l);let h="";
-  if(x.clip)h+=`<figure class="cctv"><canvas data-clip="${x.clip}" width="640" height="${CLIPS[x.clip].film?360:480}" role="img" aria-label="${esc(x.cap)}"></canvas>${CLIPS[x.clip].dur?'<button class="btn small" type="button">Play footage</button>':""}<figcaption>${x.cap}</figcaption></figure>`;
+  if(x.clip)h+=`<figure class="cctv"><canvas data-clip="${x.clip}" width="640" height="${CLIPS[x.clip].film&&!CLIPS[x.clip].tall?360:480}" role="img" aria-label="${esc(x.cap)}"></canvas>${CLIPS[x.clip].dur?'<button class="btn small" type="button">Play footage</button>':""}<figcaption>${x.cap}</figcaption></figure>`;
   if(x.rc)h+=x.rc.map(r=>`<div class="receipt ${r.kind||""}"><b>${r.head}</b>${r.lines.map(n=>Array.isArray(n)?`<span class="rl"><span>${n[0]}</span><span>${n[1]}</span></span>`:`<span>${n}</span>`).join("")}</div>`).join("");
   if(x.photo)h+=`<figure class="print"><img src="img/${x.photo.src}" alt="${esc(x.photo.cap)}"><span>${x.photo.cap}</span></figure>`;
   if(x.news)h+=x.news.map(n=>`<div class="clip"><span class="cp">${n.paper}</span><span class="cd">${n.date}</span><b>${n.head}</b>${n.by?`<i>By ${n.by}</i>`:""}<p>${n.body}</p></div>`).join("");
@@ -112,8 +112,16 @@ function platBg(c){
   box(c,20,52,70,16,"#1d2b4a");c.fillStyle="#fff";c.font="9px sans-serif";c.fillText("Platform 2",30,63);
   box(c,250,178,56,5,"#1f2325");box(c,254,183,4,17,"#1f2325");box(c,298,183,4,17,"#1f2325");
 }
+/* The 2023 measurement, drawn over the Platform 2 still. The figure's hood is at y=34 and the feet at y=234:
+   200 px for 173 cm, so 188 cm reaches y=17. */
+function heightLines(c){
+  const line=(y,col,dash)=>{c.setLineDash(dash);c.strokeStyle="#000a";c.lineWidth=3.2;c.beginPath();c.moveTo(112,y);c.lineTo(222,y);c.stroke();c.strokeStyle=col;c.lineWidth=1.6;c.beginPath();c.moveTo(112,y);c.lineTo(222,y);c.stroke();c.setLineDash([])};
+  c.strokeStyle="#f0d64a";c.lineWidth=1.4;c.beginPath();c.moveTo(118,17);c.lineTo(118,234);for(let i=0;i<=18;i++){const y=234-i*11.56;c.moveTo(118,y);c.lineTo(i%5?122:126,y)}c.stroke();
+  line(234,"#f0d64a",[]);line(34,"#f0d64a",[]);line(17,"#fff",[5,4]);
+  c.font="bold 10px 'Courier New',monospace";c.shadowColor="#000";c.shadowBlur=3;c.fillStyle="#fff";c.fillText("REEVE 188cm",228,20);c.fillStyle="#f0d64a";c.fillText("FIGURE 173cm",228,38);c.shadowBlur=0;
+}
 const CLIPS={
- platform:{dur:15,poster:7,draw(c,t){
+ platform:{dur:10.5,poster:1,film:"platform",osd(c,t){osd(c,"CAM 4  PLATFORM 2","06-03-03  "+(t<2.5?clock(21*3600+50*60+31,t):clock(21*3600+57*60+52,t-2.5)))},draw(c,t){
    if(t<5){
      box(c,0,0,W,H,"#2f3538");box(c,0,36,W,168,"#565e61");box(c,0,204,W,36,"#3a4043");
      box(c,0,70,34,134,"#0e1113");box(c,236,112,30,92,"#22272a");box(c,241,120,20,16,"#9fd0e0");box(c,241,142,20,6,"#3a4043");
@@ -133,7 +141,7 @@ const CLIPS={
      if(t>=12&&t<13.9&&fx>tx+6){c.globalAlpha=lerp(1,0,(t-13.4)/.5);person(c,fx,200,104,Object.assign({walk:1,ph:t},RED));c.globalAlpha=1}
      osd(c,"CAM 4  PLATFORM 2","06-03-03  "+clock(21*3600+57*60+52,t-10));
    }}},
- height:{dur:0,poster:0,draw(c){platBg(c);person(c,150,200,104,RED);osd(c,"CAM 4  PLATFORM 2  STILL","06-03-03  21:50:33")},
+ height:{dur:0,poster:0,film:"height",tall:1,osd(c){osd(c,"CAM 4 STILL","21:50:33")},overFilm:heightLines,draw(c){platBg(c);person(c,150,200,104,RED);osd(c,"CAM 4  PLATFORM 2  STILL","06-03-03  21:50:33")},
   over(c){
    c.strokeStyle="#f0d64a";c.lineWidth=1.5;c.beginPath();c.moveTo(96,96);c.lineTo(232,96);c.stroke();
    c.setLineDash([5,4]);c.strokeStyle="#fff";c.beginPath();c.moveTo(96,87);c.lineTo(232,87);c.stroke();c.setLineDash([]);
@@ -148,7 +156,7 @@ const CLIPS={
    person(c,lerp(-14,246,t/6),198,100,{col:"#5f6260",legs:"#303231",head:"#a3a39d",walk:t<6,ph:t,carry:"cans"});
    osd(c,"FORECOURT","15-10-94  "+clock(12*60+4,t));
  }},
- casino:{dur:8,poster:5.5,mono:1,draw(c,t){
+ casino:{dur:8,poster:4.6,mono:1,film:"casino",osd(c,t){osd(c,"DOOR CAM","14-10-94  "+clock(22*3600+5*60+12,t))},draw(c,t){
    box(c,0,0,W,H,"#262827");box(c,0,200,W,40,"#171817");box(c,40,56,62,144,"#aeb2ac");box(c,46,62,50,138,"#8d918c");
    box(c,150,60,50,30,"#3a3c3b");c.fillStyle="#b9bcb6";c.font="10px sans-serif";c.fillText("REGAL",158,79);
    seated(c,266,152,{col:"#4f5150",head:"#a9a9a3",hair:"#333"});
@@ -156,7 +164,7 @@ const CLIPS={
    person(c,lerp(72,206,t/5),200,100,{col:"#6a6d6b",legs:"#2c2e2d",head:"#a5a59f",hair:"#1e1e1e",walk:t<5,ph:t});
    osd(c,"DOOR CAM","14-10-94  "+clock(22*3600+5*60+12,t));
  }},
- camcorder:{dur:12,poster:6,cam:1,draw(c,t){
+ camcorder:{dur:8,poster:4.3,cam:1,film:"camcorder",osd(c,t){osd(c,"PLAY \u25B6","20.11.1987  19:"+(t<6?"14":"15"),"#ffb347",1)},draw(c,t){
    c.translate(Math.sin(t*2.1)*2,Math.cos(t*1.7)*1.5);
    box(c,-5,-5,W+10,H+10,"#c9b99a");box(c,-5,190,W+10,60,"#6b4a35");box(c,-5,120,W+10,4,"#a8946f");
    const fl=["#b3261e","#2f5d8a","#d9b23a","#2e6b45"];for(let i=0;i<14;i++){c.fillStyle=fl[i%4];c.beginPath();c.moveTo(i*24,30);c.lineTo(i*24+16,30);c.lineTo(i*24+8,46);c.fill()}
@@ -174,7 +182,7 @@ const CLIPS={
 };
 function post(c,clip,t,H=240){
   if(clip.cam){c.fillStyle="rgba(255,170,90,.10)";c.fillRect(0,0,W,H)}
-  else{c.globalCompositeOperation="saturation";c.fillStyle=clip.mono?"#808080":"rgba(128,128,128,.62)";c.fillRect(0,0,W,H);c.globalCompositeOperation="source-over";
+  else{c.globalCompositeOperation="saturation";c.fillStyle=clip.mono?"#808080":clip.film?"rgba(128,128,128,.25)":"rgba(128,128,128,.62)";c.fillRect(0,0,W,H);c.globalCompositeOperation="source-over";
     if(clip.mono){c.fillStyle="rgba(70,100,85,.10)";c.fillRect(0,0,W,H)}
     c.fillStyle="rgba(0,0,0,.10)";for(let y=0;y<H;y+=2)c.fillRect(0,y,W,1);
     c.fillStyle="rgba(255,255,255,.045)";c.fillRect(0,(t*37)%(H+30)-30,W,26)}
@@ -191,7 +199,7 @@ function initMedia(){
     const FH=cv.height/2;let film=null,still=null;
     if(clip.film){
       still=new Image();still.onload=()=>{if(cv.isConnected&&!started)draw()};still.src="vid/"+clip.film+".jpg";
-      film=document.createElement("video");film.muted=true;film.playsInline=true;film.preload="auto";film.src="vid/"+clip.film+".mp4";
+      if(clip.dur){film=document.createElement("video");film.muted=true;film.playsInline=true;film.preload="auto";film.src="vid/"+clip.film+".mp4"}
     }
     function frame(){return started&&film&&film.readyState>=2?film:still&&still.complete&&still.naturalWidth?still:null}
     function draw(){const td=Math.floor(t*8)/8;OSDQ=null;
@@ -201,7 +209,7 @@ function initMedia(){
         /* tape wobble and the odd slipped line */
         c.drawImage(f,0,(Math.random()-.5)*.5,W,FH);
         if(Math.random()<.10){const y=Math.random()*FH*.9,h=2+Math.random()*5;c.drawImage(cv,0,y*2,W*2,h*2,(Math.random()-.5)*7,y,W,h)}
-        post(c,clip,t,FH);clip.osd(c,td);
+        post(c,clip,t,FH);if(clip.overFilm)clip.overFilm(c);clip.osd(c,td);
       }else{
       oc.setTransform(.4,0,0,.4,0,0);oc.clearRect(0,0,W,H);oc.save();clip.draw(oc,td);oc.restore();
       c.setTransform(2,0,0,2,0,0);c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";c.drawImage(off,0,0,W,H);

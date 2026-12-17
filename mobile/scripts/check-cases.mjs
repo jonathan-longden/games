@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const web = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const src = ['cases.js', 'media.js', 'data2.js'].map(f => readFileSync(join(web, f), 'utf8')).join('\n');
-const { CASES, PHOTOS } = vm.runInNewContext(src + '\n;({CASES,PHOTOS})', { window: {}, document: { addEventListener() {} }, console });
+const { CASES, PHOTOS, CLIPS } = vm.runInNewContext(src + '\n;({CASES,PHOTOS,CLIPS})', { window: {}, document: { addEventListener() {} }, console });
 
 const img = n => assert.ok(existsSync(join(web, 'img', n + '.jpg')), `missing img/${n}.jpg`);
 for (const p of PHOTOS) img(p);
@@ -30,3 +30,6 @@ for (const c of CASES) {
   img('cover_' + c.id); img('scene_' + c.id);
   console.log(`ok  ${c.title}: ${c.leads.length} leads, ${c.links.length} connections, ${c.map.route.order.length} stops`);
 }
+for (const [id, c] of Object.entries(CLIPS)) if (c.film) for (const ext of c.dur ? ['jpg', 'mp4'] : ['jpg'])
+  assert.ok(existsSync(join(web, 'vid', c.film + '.' + ext)), `clip ${id} needs vid/${c.film}.${ext}`);
+console.log('ok  footage files');
