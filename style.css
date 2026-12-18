@@ -352,3 +352,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:60;opa
 /* The verdict stamp lands oversized; without this it widens the page on a phone and taps miss their buttons. */
 #app{overflow-x:clip}
 .heroTop .link{white-space:nowrap}
+/* shop */
+.ccard .pill.gold{background:#d8b24a;border-color:#d8b24a;color:#15110a;font-weight:600}
+.cmain.locked{filter:saturate(.55)}
+.lockbadge{position:absolute!important;top:12px;right:12px;font-size:22px;background:#06080bcc;border-radius:50%;width:40px;height:40px;display:grid;place-items:center}

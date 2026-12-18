@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const web = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const src = ['cases.js', 'media.js', 'data2.js'].map(f => readFileSync(join(web, f), 'utf8')).join('\n');
+const src = ['cases.js', 'media.js', 'data2.js', 'case5.js'].map(f => readFileSync(join(web, f), 'utf8')).join('\n');
 const { CASES, PHOTOS, CLIPS } = vm.runInNewContext(src + '\n;({CASES,PHOTOS,CLIPS})', { window: {}, document: { addEventListener() {} }, console });
 
 const img = n => assert.ok(existsSync(join(web, 'img', n + '.jpg')), `missing img/${n}.jpg`);

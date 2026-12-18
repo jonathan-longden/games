@@ -8,7 +8,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
-        versionName "1.0.1"
+        versionName "1.0.2"
         // Play refuses a version code it has seen before, so CI supplies a rising one.
         if (System.getenv("VERSION_CODE")) versionCode System.getenv("VERSION_CODE").toInteger()
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"

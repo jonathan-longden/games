@@ -51,10 +51,12 @@ function vHome(){
   const cases=CASES.map((c,i)=>{
     const b=S.best[c.id],p=S.prog[c.id],active=p&&p.opened.length&&!p.result;
     const faces=c.victims.slice(0,2).map(v=>portrait(v.k)).join("");
-    const status=active?`<span class="pill hot">In progress · ${p.opened.length} of ${c.leads.length} leads read</span>`:b?`<span class="pill ${b.solved?"green":"red"}">${b.solved?"Solved":"Unsolved"} · ${b.score}</span><span class="stars">${stars(b)}</span>`:`<span class="pill">Unopened</span>`;
+    const status0=active?`<span class="pill hot">In progress · ${p.opened.length} of ${c.leads.length} leads read</span>`:b?`<span class="pill ${b.solved?"green":"red"}">${b.solved?"Solved":"Unsolved"} · ${b.score}</span><span class="stars">${stars(b)}</span>`:`<span class="pill">Unopened</span>`;
+    const lock=shopLocked(c);
+    const status=lock?`<span class="pill gold">${shopPrice(c.paid)?"Unlock for "+shopPrice(c.paid):"New case"}</span>`:status0;
     const reset=(p&&(p.opened.length||p.result))?(S.ask===c.id?`<span class="askrow">Wipe this file and start again? <button class="link" data-act="resetyes" data-id="${c.id}">Yes, wipe it</button><button class="link" data-act="resetno">Keep it</button></span>`:`<button class="link" data-act="reset" data-id="${c.id}">Reopen from scratch</button>`):"";
     return `<div class="ccard">
-      <button class="cmain" data-act="open" data-id="${c.id}" style="background-image:url(img/cover_${c.id}.jpg)">
+      <button class="cmain ${lock?"locked":""}" data-act="open" data-id="${c.id}" style="background-image:url(img/cover_${c.id}.jpg)">${lock?'<span class="lockbadge">🔒</span>':""}
         <span class="cnum">Case ${String(i+1).padStart(2,"0")} · File ${c.ref}</span><span class="ctit">${c.title}</span><span class="cstamp">${c.place} · ${c.date}</span>
       </button>
       <div class="cbody"><div class="cfaces">${c.victims.map(v=>portrait(v.k)).join("")}</div><p class="fblurb">${c.blurb}</p>
@@ -63,7 +65,7 @@ function vHome(){
   return `<header class="hero cine">
     <div class="heroTop"><span class="eyebrow">Cold Case Review Unit · East Midlands</span><button class="link" data-act="sound">Sound: ${S.sound?"on":"off"}</button></div>
     <h1>Cold Case Night</h1>
-    <p>Four cases nobody closed. Read the files, pin the evidence to the board, run string between what connects, trace the map. Then name the killer.</p>
+    <p>Five cases nobody closed. Read the files, pin the evidence to the board, run string between what connects, trace the map. Then name the killer.</p>
   </header>
   ${installCard()}
   <section class="warrant">
@@ -78,6 +80,7 @@ function vHome(){
   </section>
   <span class="cat">Open files</span>
   <div class="list">${cases}</div>
+  ${SHOP_LIVE?`<p class="note"><button class="link" data-act="restore">Restore purchases</button></p>`:""}
   <p class="note">Every case, person and place here is invented. The files are written like real police paperwork but involve no real victims, and there is no graphic detail. Photographs and footage are reconstructions. <a href="privacy.html" style="color:inherit">Privacy</a></p>`;
 }
 
@@ -323,11 +326,12 @@ function tMap(){
   const seq=p.route.map((id,i)=>`<span class="stop">${i+1}. ${m.pins.find(q=>q.id===id).name}</span>`).join("")||'<span class="note">Tap pins on the map in order.</span>';
   let ctl;
   if(!p.routeDone){
-    ctl=`<div class="mq"><span class="lab">String the route · ${n} stops · ${3-p.routeTries} check${3-p.routeTries===1?"":"s"} left</span><p>${m.route.q}</p>
+    ctl=`<div class="mq"><span class="lab">String the route · ${n} stops · ${checksLeft(p)} check${checksLeft(p)===1?"":"s"} left</span><p>${m.route.q}</p>
     <div class="stops">${seq}</div>${p.routeMsg?`<p class="msg">${p.routeMsg}</p>`:""}
     <div class="rowbtns"><button class="btn small line" data-act="rundo" ${p.route.length?"":"disabled"}>Undo</button><button class="btn small line" data-act="rclear" ${p.route.length?"":"disabled"}>Clear</button><button class="btn small" data-act="rcheck" ${p.route.length===n?"":"disabled"}>Check route</button></div></div>`;
   } else {
     ctl=`<div class="mq"><span class="lab">Route</span><p class="msg ${p.routeOK?"ok":""}">${p.routeOK?"Route confirmed.":"Out of checks. The true route is shown when the case closes."}</p>
+    ${!p.routeOK&&!p.result&&shopOn()&&shopPrice("checks_3")?`<div class="rowbtns"><button class="btn small" data-act="buychecks">3 more checks · ${shopPrice("checks_3")}</button></div>`:""}
     ${p.routeOK?`<ol class="plain">${m.route.order.map((id,i)=>`<li><b>${m.pins.find(q=>q.id===id).name}.</b> ${m.route.notes[i]}</li>`).join("")}</ol>`:""}</div>`;
     if(m.anchor){
       ctl+=p.anchorDone?`<div class="mq"><span class="lab">Base pin</span><p class="msg">Pin locked in. It is scored when the case closes.</p></div>`
@@ -351,13 +355,14 @@ function pinTap(id,e){
   } else if(m.anchor&&!p.anchorDone){const q=m.pins.find(x=>x.id===id);p.anchor=[q.x,q.y];sfx("pin")}
   render();
 }
+const checksLeft=p=>3+(p.extraChecks||0)-p.routeTries;
 function checkRoute(){
   const m=C().map,p=P(),o=m.route.order;
   const right=p.route.filter((id,i)=>id===o[i]).length;
-  if(right===o.length){p.routeDone=true;p.routeOK=true;const full=m.route.half?[5,4,2]:[10,7,4];p.routePts=full[p.routeTries];sfx("link");toast("Route confirmed.","ok")}
+  if(right===o.length){p.routeDone=true;p.routeOK=true;const full=m.route.half?[5,4,2]:[10,7,4];p.routePts=full[p.routeTries]??1;sfx("link");toast("Route confirmed.","ok")}
   else{p.routeTries++;sfx("bad");
-    if(p.routeTries>=3){p.routeDone=true;p.routeMsg=""}
-    else p.routeMsg=`${right} of ${o.length} stops are in the right place. ${3-p.routeTries} check${3-p.routeTries===1?"":"s"} left.`}
+    if(checksLeft(p)<=0){p.routeDone=true;p.routeMsg=""}
+    else p.routeMsg=`${right} of ${o.length} stops are in the right place. ${checksLeft(p)} check${checksLeft(p)===1?"":"s"} left.`}
 }
 
 /* ============================== DOCUMENT ============================== */
@@ -454,6 +459,8 @@ document.addEventListener("click",e=>{
   else if(a==="resetyes"){delete S.prog[id];S.ask=null;render()}
   else if(a==="open"){
     if(!S.players.length){toast("Add at least one detective first.");$("#pname").focus();return}
+    const cc=CASES.find(x=>x.id===id);
+    if(shopLocked(cc)){if(shopOn()&&shopPrice(cc.paid))shopBuy(cc.paid);else toast(shopOn()?"This case is not on sale yet.":"This case unlocks in the Android app from Google Play.");return}
     S.caseId=id;const p=S.prog[id];sfx("paper");
     if(p&&p.result)go("reveal");else if(p&&p.opened.length)go("case",{tab:"leads"});else go("brief")}
   else if(a==="start"){P();go("case",{tab:"leads"})}
@@ -467,6 +474,8 @@ document.addEventListener("click",e=>{
   else if(a==="read"){sfx("paper");go("doc",{doc:id,docFrom:b.dataset.from||"leads"})}
   else if(a==="mark"){const p=P();p.marks[id]=p.marks[id]===b.dataset.m?"":b.dataset.m;render()}
   else if(a==="desel"){P().sel=null;render()}
+  else if(a==="restore")shopRestore(false)
+  else if(a==="buychecks"){const cid=S.caseId;shopBuy("checks_3",()=>{const p=S.prog[cid];if(!p)return;p.extraChecks=(p.extraChecks||0)+3;p.routeDone=false;p.routeMsg="Three more checks added."})}
   else if(a==="thread"){const p=P();p.threads+=3;p.bought=(p.bought||0)+1;sfx("pin");render()}
   else if(a==="zoom"){const p=P();p.zoom=(p.zoom+1)%3;render()}
   else if(a==="rundo"){const p=P();p.route.pop();p.routeMsg="";render()}
