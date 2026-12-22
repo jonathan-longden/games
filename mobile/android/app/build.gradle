@@ -32,6 +32,11 @@ android {
         }
     }
     buildTypes {
+        // The test APK installs next to the Play version instead of clashing with it.
+        debug {
+            applicationIdSuffix ".preview"
+            versionNameSuffix " preview"
+        }
         release {
             if (uploadKeystore) signingConfig signingConfigs.upload
             minifyEnabled false

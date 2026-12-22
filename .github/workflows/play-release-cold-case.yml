@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -61,6 +61,14 @@ jobs:
           name: test-apk
           path: mobile/android/app/build/outputs/apk/debug/*.apk
 
+      - name: Put the preview APK on a download page for the phone
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk ColdCaseNightPreview.apk
+          gh release view ccn-preview >/dev/null 2>&1 || gh release create ccn-preview --title "Cold Case Night preview" --notes "Test build. Installs next to the Play version as a separate app." --prerelease --latest=false
+          gh release upload ccn-preview ColdCaseNightPreview.apk --clobber
+
       - name: Let the emulator use hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -76,7 +84,7 @@ jobs:
           emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           arch: x86_64
           profile: pixel_7
-          script: bash mobile/scripts/android-smoke.sh mobile/android/app/build/outputs/apk/debug/app-debug.apk io.github.jonathanlongden.coldcasenight "Cold Case Night"
+          script: bash mobile/scripts/android-smoke.sh mobile/android/app/build/outputs/apk/debug/app-debug.apk io.github.jonathanlongden.coldcasenight.preview "Cold Case Night"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
