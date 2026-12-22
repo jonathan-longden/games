@@ -65,7 +65,7 @@ function vHome(){
   return `<header class="hero cine">
     <div class="heroTop"><span class="eyebrow">Cold Case Review Unit · East Midlands</span><button class="link" data-act="sound">Sound: ${S.sound?"on":"off"}</button></div>
     <h1>Cold Case Night</h1>
-    <p>Five cases nobody closed. Read the files, pin the evidence to the board, run string between what connects, trace the map. Then name the killer.</p>
+    <p>${(["Zero","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve"][CASES.length]||CASES.length)} cases nobody closed. Read the files, pin the evidence to the board, run string between what connects, trace the map. Then name the killer.</p>
   </header>
   ${installCard()}
   <section class="warrant">
