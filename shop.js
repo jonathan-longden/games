@@ -7,11 +7,14 @@
 
    Products (Play Console > Monetise > In-app products):
      case_cinema  one-off, unlocks Case 5 "The Last Showing"
+     case_camp    one-off, unlocks Case 6 "Last Night at Sunnysands"
+     case_ground  one-off, unlocks Case 7 "The Final Whistle"
+     case_ferry   one-off, unlocks Case 8 "The Night Ferry"
      checks_3     consumable, three more map checks on the case in play
    Buttons only appear once Google Play returns a price, so a product
    that has not been set up simply never shows. */
 const SHOP_LIVE=false;
-const SHOP={ids:["case_cinema","checks_3"],consumable:{checks_3:1},price:{},owned:{},busy:false};
+const SHOP={ids:["case_cinema","case_camp","case_ground","case_ferry","checks_3"],consumable:{checks_3:1},price:{},owned:{},busy:false};
 const OWNKEY="coldcase.owned";
 try{Object.assign(SHOP.owned,JSON.parse(localStorage.getItem(OWNKEY)||"{}"))}catch(e){}
 const IAP=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.NativePurchases;

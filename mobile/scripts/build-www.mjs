@@ -20,7 +20,7 @@ const FONTS = [
 
 rmSync(www, { recursive: true, force: true });
 mkdirSync(join(www, 'fonts'), { recursive: true });
-for (const f of ['style.css', 'cases.js', 'media.js', 'data2.js', 'case5.js', 'shop.js', 'app.js', 'manifest.json', 'privacy.html', 'img', 'vid'])
+for (const f of ['style.css', 'cases.js', 'media.js', 'data2.js', 'case5.js', 'case6.js', 'case7.js', 'case8.js', 'shop.js', 'app.js', 'manifest.json', 'privacy.html', 'img', 'vid'])
   cpSync(join(web, f), join(www, f), { recursive: true });
 cpSync(join(mobile, 'native.js'), join(www, 'native.js'));
 
