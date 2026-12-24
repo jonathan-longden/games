@@ -65,7 +65,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk ColdCaseNightPreview.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk ColdCaseNightPreview.apk
           gh release view ccn-preview >/dev/null 2>&1 || gh release create ccn-preview --title "Cold Case Night preview" --notes "Test build. Installs next to the Play version as a separate app." --prerelease --latest=false
           gh release upload ccn-preview ColdCaseNightPreview.apk --clobber
 
